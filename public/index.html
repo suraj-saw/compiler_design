@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compiler Design Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <!-- <div class="logo-icon">CV</div> -->
+    <div>
+      <div class="logo-text">Compiler Design Visualizer</div>
+      <!-- <div class="logo-sub">Compiler Design Visualizer</div> -->
+    </div>
+  </div>
+  <div class="lang-selector">
+    <span style="font-size:11px;color:var(--text3);margin-right:4px;text-transform:uppercase;letter-spacing:0.06em">Language:</span>
+    <button class="lang-btn active" data-lang="c">C</button>
+    <button class="lang-btn" data-lang="java">Java</button>
+    <button class="lang-btn" data-lang="python">Python</button>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">Theme: Dark</button>
+  </div>
+</header>
+
+<main>
+  <div class="editor-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <div class="dot" style="background:var(--accent5)"></div>
+        Source Code Editor
+      </div>
+      <span style="font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace" id="line-count">0 lines</span>
+    </div>
+    <div class="sample-btns">
+      <span class="sample-label">Examples:</span>
+      <button class="sample-btn" id="sample-factorial">factorial</button>
+      <button class="sample-btn" id="sample-fibonacci">fibonacci</button>
+      <button class="sample-btn" id="sample-class">class</button>
+      <button class="sample-btn" id="sample-errors">with errors</button>
+    </div>
+    <div id="code-editor" aria-label="Code editor"></div>
+    <button class="analyze-btn" id="analyze-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Analyze Code
+    </button>
+  </div>
+
+  <div class="output-area">
+    <div class="phase-tabs">
+      <div class="phase-tab active" data-pane="lexical">
+        <span>L</span> Lexical
+        <span class="badge badge-info" id="badge-tokens">-</span>
+      </div>
+      <div class="phase-tab" data-pane="syntax">
+        <span>S</span> Syntax / AST
+        <span class="badge badge-err" id="badge-syntax-errs" style="display:none"></span>
+      </div>
+      <div class="phase-tab" data-pane="semantic">
+        <span>M</span> Semantic
+        <span class="badge badge-err" id="badge-sem-errs" style="display:none"></span>
+      </div>
+      <div class="phase-tab" data-pane="icg">
+        <span>IC</span> Intermediate Code
+        <span class="badge badge-info" id="badge-tac">-</span>
+      </div>
+    </div>
+
+    <div class="phase-content">
+      <div class="phase-pane active" id="pane-lexical">
+        <div class="empty-state" id="lexical-empty">
+          <div class="icon">L</div>
+          <h3>Lexical Analyzer</h3>
+          <p>Write code and click "Analyze Code" to see tokens, symbol table, and lexical errors.</p>
+        </div>
+        <div id="lexical-results" style="display:none">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Statistics</div></div>
+            <div class="card-body"><div class="stats-grid" id="lex-stats"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Token Stream</div>
+              <span style="font-size:11px;color:var(--text3)" id="token-count-label"></span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <div style="overflow-x:auto">
+                <table class="token-table">
+                  <thead><tr><th>#</th><th>Type</th><th>Value</th><th>Line</th><th>Col</th></tr></thead>
+                  <tbody id="token-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Symbol Table</div></div>
+            <div class="card-body" style="padding:0">
+              <div style="overflow-x:auto">
+                <table class="sym-table">
+                  <thead><tr><th>Name</th><th>Kind</th><th>Declared Type</th><th>Occurrences</th></tr></thead>
+                  <tbody id="sym-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="card" id="lex-errors-card" style="display:none">
+            <div class="card-header"><div class="card-title" style="color:var(--accent4)">Lexical Errors</div></div>
+            <div class="card-body" id="lex-errors-body"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase-pane" id="pane-syntax">
+        <div class="empty-state" id="syntax-empty">
+          <div class="icon">S</div>
+          <h3>Syntax Analyzer</h3>
+          <p>Parses code into an Abstract Syntax Tree and detects grammar errors.</p>
+        </div>
+        <div id="syntax-results" style="display:none">
+          <div class="card" id="syntax-errors-card" style="display:none">
+            <div class="card-header"><div class="card-title" style="color:var(--accent4)">Parse Errors</div></div>
+            <div class="card-body" id="syntax-errors-body"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Abstract Syntax Tree</div>
+              <div class="ast-actions">
+                <button id="ast-view-visual" class="ast-action-btn active" type="button">Visual</button>
+                <button id="ast-view-text" class="ast-action-btn" type="button">Text</button>
+                <button id="ast-expand-all" class="ast-action-btn" type="button">Expand All</button>
+                <button id="ast-zoom-out" class="ast-action-btn" type="button">Zoom -</button>
+                <span id="ast-zoom-label" class="ast-zoom-label">100%</span>
+                <button id="ast-zoom-in" class="ast-action-btn" type="button">Zoom +</button>
+                <button id="ast-zoom-reset" class="ast-action-btn" type="button">Reset</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="ast-visual-wrap" id="ast-visual-wrap">
+                <div class="ast-visual-container" id="ast-visual-container"></div>
+              </div>
+              <div class="ast-tree" id="ast-container" style="display:none"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase-pane" id="pane-semantic">
+        <div class="empty-state" id="semantic-empty">
+          <div class="icon">M</div>
+          <h3>Semantic Analyzer</h3>
+          <p>Performs type checking, scope analysis, and detects semantic errors.</p>
+        </div>
+        <div id="semantic-results" style="display:none">
+          <div class="card" id="sem-errors-card" style="display:none">
+            <div class="card-header"><div class="card-title" style="color:var(--accent4)">Semantic Errors</div></div>
+            <div class="card-body" id="sem-errors-body"></div>
+          </div>
+          <div class="card" id="sem-warnings-card" style="display:none">
+            <div class="card-header"><div class="card-title" style="color:#ffb400">Warnings</div></div>
+            <div class="card-body" id="sem-warnings-body"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Type Map</div></div>
+            <div class="card-body"><div class="type-grid" id="type-map-grid"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Declared Symbols</div></div>
+            <div class="card-body" style="padding:0">
+              <div style="overflow-x:auto">
+                <table class="sym-table">
+                  <thead><tr><th>Name</th><th>Kind</th><th>Type</th><th>Scope</th></tr></thead>
+                  <tbody id="sem-sym-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Scope Resolution Log</div></div>
+            <div class="card-body"><div class="scope-chain" id="scope-log"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase-pane" id="pane-icg">
+        <div class="empty-state" id="icg-empty">
+          <div class="icon">IC</div>
+          <h3>Intermediate Code Generator</h3>
+          <p>Generates Three Address Code, quadruples representation, and basic blocks.</p>
+        </div>
+        <div id="icg-results" style="display:none">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Three Address Code (TAC)</div>
+              <span style="font-size:11px;color:var(--text3)" id="tac-count-label"></span>
+            </div>
+            <div class="card-body" style="padding:0">
+              <div style="overflow-x:auto">
+                <table class="tac-table">
+                  <thead><tr><th>#</th><th>Operation</th><th>Arg1</th><th>Arg2</th><th>Result</th></tr></thead>
+                  <tbody id="tac-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Quadruples Representation</div></div>
+            <div class="card-body" style="padding:0">
+              <div style="overflow-x:auto">
+                <table class="quad-table">
+                  <thead><tr><th>#</th><th>op</th><th>arg1</th><th>arg2</th><th>result</th></tr></thead>
+                  <tbody id="quad-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Basic Blocks</div></div>
+            <div class="card-body"><div class="blocks-grid" id="blocks-grid"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.35.4/ace.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.35.4/ext-language_tools.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.35.4/theme-tomorrow_night_eighties.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.35.4/theme-chrome.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.35.4/mode-c_cpp.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.35.4/mode-java.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.35.4/mode-python.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
